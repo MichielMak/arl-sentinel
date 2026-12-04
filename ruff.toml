@@ -1,0 +1,6 @@
+src = ["app"]
+target-version = "py315"
+line-length = 132
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]

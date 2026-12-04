@@ -1,0 +1,64 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>MichielMak/renovate-config", ":semanticCommits"],
+  "enabledManagers": ["pip_requirements", "dockerfile", "github-actions", "pre-commit", "custom.regex"],
+  "pre-commit": {
+    "enabled": true
+  },
+  "schedule": ["at any time"],
+  "automerge": true,
+  "automergeType": "pr",
+  "automergeSchedule": ["at any time"],
+  "customManagers": [
+    {
+      "description": "git-cliff version used by the release workflow",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/release\\.yml$/"],
+      "matchStrings": ["GIT_CLIFF_VERSION: (?<currentValue>\\S+)"],
+      "depNameTemplate": "git-cliff",
+      "datasourceTemplate": "pypi"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Wait before adopting new PyPI releases, so compromised or yanked versions are caught first",
+      "matchDatasources": ["pypi"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Python dependencies end up in the image: use fix(deps) so git-cliff cuts a release",
+      "matchManagers": ["pip_requirements"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "A new base image digest is a security update: use fix(deps) so git-cliff cuts a release, and pin digests",
+      "matchManagers": ["dockerfile"],
+      "semanticCommitType": "fix",
+      "pinDigests": true
+    },
+    {
+      "description": "Stay on Python 3.15; a Python minor is a deliberate upgrade",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["dhi.io/python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "Major updates can break things CI misses: open the PR, but merge by hand",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "description": "GitHub Actions and git-cliff don't change the image: use ci(deps) so git-cliff skips them for releases",
+      "matchManagers": ["github-actions", "custom.regex"],
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "Pre-commit hooks don't change the image either: use ci(deps), label them, and don't pin digests (the pre-commit manager cannot write a digest into rev:)",
+      "matchManagers": ["pre-commit"],
+      "semanticCommitType": "ci",
+      "addLabels": ["pre-commit"],
+      "pinDigests": false
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds the image and checks it runs. Publishing happens in release.yml.
+  # Skip PRs from forks: they get no secrets, so they can't pull from dhi.io.
+  docker:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # dhi.io (Docker Hardened Images) needs a login even to pull.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: arl-sentinel:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # The runtime image has no shell, so check what could break without one.
+      - name: Smoke test
+        run: |
+          # Runs Playwright's bundled Node, which needs the copied libatomic.so.1.
+          docker run --rm arl-sentinel:ci -m playwright --version
+          # Every module imports with the installed dependencies.
+          docker run --rm arl-sentinel:ci -c "import auto_login, deezer_api, musicassistant, propagate, sentinel, webapp"
+          # Runs as nonroot by default.
+          test "$(docker run --rm arl-sentinel:ci -c 'import os; print(os.getuid())')" != 0
+
+  # Squash merges use the PR title as commit message, and git-cliff reads it to pick the next version.
+  pr-title:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: PR title follows Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! grep -Eq '^(feat|fix|perf|refactor|revert|docs|test|ci|build|chore|style)(\([a-z0-9._-]+\))?!?: .+' <<< "$TITLE"; then
+            echo "::error::PR title must follow Conventional Commits, e.g. 'feat: add a notification' or 'fix(propagate): ...'."
+            exit 1
+          fi
