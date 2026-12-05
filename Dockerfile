@@ -21,5 +21,7 @@ ENV PYTHONPATH=/opt/deps \
   PYTHONUNBUFFERED=1 \
   PYTHONDONTWRITEBYTECODE=1
 # One image, two programs: the sentinel by default, `webapp.py` for the web UI.
+# DHI's nonroot user; the base image already runs as it, this makes it explicit.
+USER 65532:65532
 ENTRYPOINT ["python3"]
 CMD ["sentinel.py"]

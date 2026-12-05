@@ -117,6 +117,7 @@ jobs:
           git push --force origin "$RELEASE_BRANCH"
 
           git-cliff --unreleased --bump --strip all > body.md
+          # shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
           printf '\n---\nMerging this PR tags `%s` and publishes image `ghcr.io/%s:%s`.\n' \
             "$next" "${GITHUB_REPOSITORY,,}" "${next#v}" >> body.md
           if [ "$(gh pr view "$RELEASE_BRANCH" --json state -q .state 2>/dev/null)" = "OPEN" ]; then

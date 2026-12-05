@@ -63,10 +63,12 @@ jobs:
           scan 'Repo (main)' trivy fs . --scanners vuln,secret,misconfig
 
           # GitHub only lists published releases, so this is the image that can be deployed.
+          # Python packages only: Trivy misreads the DHI Debian OS packages (see trivy.yml). Renovate bumps the
+          # base image digest when DHI ships OS fixes, and the PR scan checks them with Grype.
           tag=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
           if [ -n "$tag" ]; then
             image="ghcr.io/${GITHUB_REPOSITORY,,}:${tag#v}"
-            scan "Image \`$image\`" trivy image "$image" --no-progress
+            scan "Image \`$image\`" trivy image "$image" --pkg-types library --no-progress
           else
             echo "No release yet, skipping image scan."
           fi

@@ -67,7 +67,7 @@ jobs:
       - name: Scan image
         run: |
           set +e
-          trivy image arl-sentinel:scan --no-progress --exit-code 1 --output report.txt
+          trivy image arl-sentinel:scan --pkg-types library --no-progress --exit-code 1 --output report.txt
           code=$?
           set -e
           cat report.txt
@@ -75,8 +75,9 @@ jobs:
             { echo '## Trivy image scan: fixable HIGH/CRITICAL vulnerabilities'; echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit "$code"
-      # Trivy does not recognise the DHI base OS (ID=dhi in os-release), so it skips every OS package.
-      # Grype 0.122+ reads the DHI advisory feed and covers them. Trivy above still covers the Python packages and secrets.
+      # Trivy reads the DHI Debian base as plain Debian and compares the +dhi package versions with Debian's
+      # fixes, which gives false positives, so it only scans Python packages (--pkg-types library).
+      # Grype 0.122+ reads the DHI advisory feed and covers the OS packages.
       - name: Scan image OS packages (Grype)
         id: grype
         if: ${{ !cancelled() }}
