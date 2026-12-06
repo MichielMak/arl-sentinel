@@ -47,8 +47,13 @@ Run it as the user that owns these files (`user:` in compose). It can't change f
 
 Squash-merge PRs with a [Conventional Commits](https://www.conventionalcommits.org) title. `feat`, `fix`, `perf`, `refactor` and image dependency updates (`fix(deps)`) are released; `ci`, `docs` and `chore` are not.
 
-On every push to `main`, `release.yml` opens or updates a `chore(release): vX.Y.Z` PR with the new `CHANGELOG.md` and `VERSION`, made by [git-cliff](https://git-cliff.org). Merging it tags the version, pushes the image and creates a GitHub release. There is no `latest` tag.
+On every push to `main`, `release.yml` opens or updates a `chore(release): vX.Y.Z` PR with the new `CHANGELOG.md` and `VERSION`, made by [git-cliff](https://git-cliff.org), and turns on auto-merge. Once CI is green it merges, which tags the version, pushes the image and creates a GitHub release. There is no `latest` tag. docker-stacks' Renovate then bumps the deployed image.
 
-CI needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets to pull from `dhi.io`.
+Secrets:
+
+| Secret | Used for |
+|--------|----------|
+| `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Pulling the `dhi.io` base images |
+| `RENOVATE_CLIENT_ID`, `RENOVATE_PRIVATE_KEY` | Renovate App token for the release PR. With `GITHUB_TOKEN`, GitHub doesn't run CI on it |
 
 Renovate (self-hosted from [renovate-config](https://github.com/MichielMak/renovate-config)) keeps the base image, Python packages, actions and pre-commit hooks up to date.
