@@ -11,7 +11,7 @@ repos:
         exclude: "^CHANGELOG\\.md$"
       - id: trailing-whitespace
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       - id: ruff-check
   - repo: https://github.com/gitleaks/gitleaks
