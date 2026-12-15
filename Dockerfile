@@ -1,7 +1,7 @@
 # Built on Docker Hardened Images (dhi.io). Pulling them needs a Docker Hub login.
 # The dev image has a shell, apt and pip; the runtime image has none of them and runs as nonroot.
 
-FROM dhi.io/python:3.15-debian13-dev@sha256:1f80ebf0dc5613f81fd6eb22c30521055ff8d446f362eb743777054d36da1a28 AS build
+FROM dhi.io/python:3.15-debian13-dev@sha256:b190acde125281ce383e833fe3059db7fcb1be8b1e882bfb1ac225d91751f9e3 AS build
 # Playwright's bundled Node needs libatomic.so.1, which the runtime image lacks.
 # Images are built for linux/amd64 only, so the library path is fixed.
 RUN apt-get update \
