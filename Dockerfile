@@ -12,7 +12,7 @@ RUN apt-get update \
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir --target /out/deps -r /tmp/requirements.txt
 
-FROM dhi.io/python:3.15-debian13@sha256:cc989e300600ba9c13b0f218b7caf0df422fff887fbc050071f392abfed90dbb
+FROM dhi.io/python:3.15-debian13@sha256:e773cd54c69b04352536ab3f680b664a6976d396eb72f3950982124a4421399a
 COPY --from=build /out/lib/libatomic.so.1 /usr/lib/x86_64-linux-gnu/libatomic.so.1
 COPY --from=build /out/deps /opt/deps
 COPY app/ /app/
